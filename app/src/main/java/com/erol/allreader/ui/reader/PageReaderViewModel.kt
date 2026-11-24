@@ -7,6 +7,8 @@ import com.erol.allreader.AppContainer
 import com.erol.allreader.data.BookEntity
 import com.erol.allreader.engine.page.MuPdfDocument
 import com.erol.allreader.engine.page.OpenResult
+import com.erol.allreader.engine.page.PageLayoutMath
+import com.erol.allreader.engine.page.ReflowLayout
 import com.erol.allreader.engine.page.PendingDocument
 import com.erol.allreader.data.BookmarkEntity
 import com.erol.allreader.engine.page.FractionRect
@@ -17,7 +19,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.yield
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -67,6 +71,7 @@ class PageReaderViewModel(
     val bookmarks: Flow<List<BookmarkEntity>> = container.bookmarks.observe(bookId)
 
     private var searchJob: Job? = null
+    private var fontJob: Job? = null
 
     private var book: BookEntity? = null
     private var pending: PendingDocument? = null
@@ -84,15 +89,24 @@ class PageReaderViewModel(
             return
         }
         book = b
-        val result = MuPdfDocument.open(container.appContext, Uri.parse(b.uri), format, b.name)
-        handle(result)
+        openDocument(b, format, progressOverride = null)
     }
 
-    private fun handle(result: OpenResult) {
+    private suspend fun openDocument(b: BookEntity, format: com.erol.allreader.engine.DocumentFormat, progressOverride: Float?) {
+        val layout = if (format.isReflowablePage) {
+            ReflowLayout(fontSizePt = container.settings.reflowFontSize.first())
+        } else {
+            null
+        }
+        val result = MuPdfDocument.open(container.appContext, Uri.parse(b.uri), format, b.name, layout)
+        handle(result, progressOverride)
+    }
+
+    private fun handle(result: OpenResult, progressOverride: Float? = null) {
         when (result) {
             is OpenResult.Opened -> {
                 document = result.document
-                _currentPage.value = book!!.lastPage.coerceIn(0, result.document.pageCount - 1)
+                _currentPage.value = startPageFor(result.document, progressOverride)
                 _state.value = PageReaderState.Ready(book!!, result.document)
             }
             is OpenResult.NeedsPassword -> {
@@ -117,9 +131,35 @@ class PageReaderViewModel(
             } else {
                 pending = null
                 document = doc
-                _currentPage.value = book!!.lastPage.coerceIn(0, doc.pageCount - 1)
+                _currentPage.value = startPageFor(doc, null)
                 _state.value = PageReaderState.Ready(book!!, doc)
             }
+        }
+    }
+
+    /** Kitapta kayıtlı ilerlemeden, sabit sayfalı belgede kayıtlı sayfadan başlar. */
+    private fun startPageFor(doc: MuPdfDocument, progressOverride: Float?): Int = when {
+        doc.isReflowable && progressOverride != null -> PageLayoutMath.pageForProgress(progressOverride, doc.pageCount)
+        doc.isReflowable -> PageLayoutMath.pageForSavedProgress(book!!.progress, doc.pageCount)
+        else -> book!!.lastPage.coerceIn(0, doc.pageCount - 1)
+    }
+
+    /** Yeniden akışlı kitapta yazı boyutunu değiştirir: belge yeni boyutla dizilir, konum oranla korunur. */
+    fun setFontSize(pt: Float) {
+        val doc = document ?: return
+        if (!doc.isReflowable) return
+        val b = book ?: return
+        val format = b.documentFormat ?: return
+        fontJob?.cancel()
+        fontJob = viewModelScope.launch {
+            container.settings.setReflowFontSize(pt)
+            delay(FONT_DEBOUNCE_MS)
+            val progress = _currentPage.value.toFloat() / doc.pageCount.coerceAtLeast(1)
+            closeSearch()
+            _state.value = PageReaderState.Loading
+            document = null
+            doc.close()
+            openDocument(b, format, progressOverride = progress)
         }
     }
 
@@ -214,6 +254,7 @@ class PageReaderViewModel(
 
     private companion object {
         const val MAX_HITS = 2000
+        const val FONT_DEBOUNCE_MS = 350L
     }
 
     override fun onCleared() {

@@ -3,9 +3,11 @@ package com.erol.allreader.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.erol.allreader.engine.page.ReflowFontSize
 import com.erol.allreader.engine.reflow.ReaderTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,6 +24,16 @@ class SettingsRepository(private val context: Context) {
     private val fontKey = intPreferencesKey("reader_font_percent")
     private val nightKey = booleanPreferencesKey("page_night_mode")
     private val pageModeKey = stringPreferencesKey("page_mode")
+    private val reflowFontKey = floatPreferencesKey("reflow_font_pt")
+
+    /** EPUB/MOBI/FB2 yazı boyutu (nokta). */
+    val reflowFontSize: Flow<Float> = context.settingsStore.data.map { prefs ->
+        (prefs[reflowFontKey] ?: ReflowFontSize.DEFAULT).coerceIn(ReflowFontSize.MIN, ReflowFontSize.MAX)
+    }
+
+    suspend fun setReflowFontSize(pt: Float) {
+        context.settingsStore.edit { it[reflowFontKey] = pt.coerceIn(ReflowFontSize.MIN, ReflowFontSize.MAX) }
+    }
 
     /** PDF/CBZ/görsel için renkleri ters çeviren gece modu. */
     val pageNightMode: Flow<Boolean> = context.settingsStore.data.map { it[nightKey] ?: false }

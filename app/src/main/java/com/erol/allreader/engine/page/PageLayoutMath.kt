@@ -78,6 +78,15 @@ class PageLayoutMath(aspects: FloatArray, private val gapPx: Float) {
             return (progress.coerceIn(0f, 1f) * pageCount).toInt().coerceIn(0, pageCount - 1)
         }
 
+        /**
+         * Kayıtlı ilerlemeden ((sayfa + 1) / toplam, `PageReaderViewModel.saveProgress`) sayfa dizini.
+         * Sayfa sayısı aynıysa aynı sayfayı, yazı boyutu yüzünden değiştiyse yakın konumu verir.
+         */
+        fun pageForSavedProgress(progress: Float, pageCount: Int): Int {
+            if (pageCount <= 0) return 0
+            return (progress.coerceIn(0f, 1f) * pageCount - 0.5f).toInt().coerceIn(0, pageCount - 1)
+        }
+
         const val MAX_BITMAP_PIXELS = 12_000_000L
         const val MIN_ZOOM = 1f
         const val MAX_ZOOM = 4f

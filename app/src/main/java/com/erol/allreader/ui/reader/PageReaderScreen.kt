@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import com.erol.allreader.data.PageMode
+import com.erol.allreader.engine.page.ReflowFontSize
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -126,6 +127,7 @@ fun PageReaderScreen(bookId: Long, onBack: () -> Unit) {
     var chromeVisible by rememberSaveable { mutableStateOf(true) }
     val night by container.settings.pageNightMode.collectAsState(initial = false)
     val mode by container.settings.pageMode.collectAsState(initial = PageMode.SCROLL)
+    val fontSize by container.settings.reflowFontSize.collectAsState(initial = ReflowFontSize.DEFAULT)
     val scope = rememberCoroutineScope()
     val ready = state as? PageReaderState.Ready
 
@@ -229,6 +231,8 @@ fun PageReaderScreen(bookId: Long, onBack: () -> Unit) {
             onNight = { scope.launch { container.settings.setPageNightMode(it) } },
             onMode = { scope.launch { container.settings.setPageMode(it) } },
             onDismiss = { showSettings = false },
+            fontSize = if (ready?.document?.isReflowable == true) fontSize else null,
+            onFontSize = vm::setFontSize,
         )
     }
 

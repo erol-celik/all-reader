@@ -99,4 +99,18 @@ class PageLayoutMathTest {
         assertEquals(0, PageLayoutMath.pageForProgress(0.3f, 1))
         assertEquals(0, PageLayoutMath.pageForProgress(0.7f, 0))
     }
+    @Test
+    fun savedProgressRestoresTheSamePageWithTheSameCount() {
+        // saveProgress yazar: (page + 1) / pageCount
+        for (page in 0 until 10) {
+            assertEquals(page, PageLayoutMath.pageForSavedProgress((page + 1) / 10f, 10))
+        }
+    }
+
+    @Test
+    fun savedProgressScalesWhenPageCountChanges() {
+        assertEquals(9, PageLayoutMath.pageForSavedProgress(0.5f, 20)) // yarıya yakın
+        assertEquals(0, PageLayoutMath.pageForSavedProgress(0f, 20))
+        assertEquals(19, PageLayoutMath.pageForSavedProgress(1f, 20))
+    }
 }

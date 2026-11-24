@@ -12,6 +12,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.erol.allreader.data.PageMode
+import com.erol.allreader.engine.page.ReflowFontSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -204,9 +206,26 @@ fun PageSettingsSheet(
     onNight: (Boolean) -> Unit,
     onMode: (PageMode) -> Unit,
     onDismiss: () -> Unit,
+    /** Yeniden akışlı kitapta (EPUB/MOBI/FB2) yazı boyutu (nokta); sabit sayfalı belgede null. */
+    fontSize: Float? = null,
+    onFontSize: (Float) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp).navigationBarsPadding()) {
+            if (fontSize != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("Yazı boyutu", style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { onFontSize(ReflowFontSize.step(fontSize, -1f)) }) { Text("A−") }
+                        Text("${fontSize.toInt()}", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
+                        OutlinedButton(onClick = { onFontSize(ReflowFontSize.step(fontSize, +1f)) }) { Text("A+") }
+                    }
+                }
+            }
             Text("Okuma modu", style = MaterialTheme.typography.titleSmall)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PageMode.entries.forEach { m ->

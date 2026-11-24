@@ -23,6 +23,9 @@ import kotlinx.coroutines.withContext
 internal val mupdfDispatcher: CoroutineDispatcher =
     Executors.newSingleThreadExecutor { r -> Thread(r, "mupdf").apply { isDaemon = true } }.asCoroutineDispatcher()
 
+/** Yeniden akışlı kitapların (EPUB, MOBI, FB2) sayfa ölçüleri ve yazı boyutu (nokta cinsinden). */
+data class ReflowLayout(val widthPt: Float = 360f, val heightPt: Float = 600f, val fontSizePt: Float = 12f)
+
 /** Sayfa boyutuna oranlanmış (0..1) dikdörtgen; üst-sol köşe orijin. */
 data class FractionRect(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
@@ -37,10 +40,11 @@ sealed interface OpenResult {
 class PendingDocument internal constructor(
     private val doc: Document,
     private val source: Source,
+    private val layout: ReflowLayout? = null,
 ) {
     /** Doğru parolada belgeyi döndürür, yanlışsa null. */
     suspend fun authenticate(password: String): MuPdfDocument? = withContext(mupdfDispatcher) {
-        if (doc.authenticatePassword(password)) MuPdfDocument.fromAuthenticated(doc, source) else null
+        if (doc.authenticatePassword(password)) MuPdfDocument.fromAuthenticated(doc, source, layout) else null
     }
 
     suspend fun close() = withContext(mupdfDispatcher) {
@@ -66,6 +70,8 @@ class MuPdfDocument private constructor(
     val aspects: FloatArray,
     /** Sayfa 0'ın nokta cinsinden genişliği (önizleme ölçeği için). */
     val firstPageWidth: Float,
+    /** Yeniden akışlı kitap (EPUB/MOBI/FB2): yazı boyutu değişince belge yeniden açılıp dizilir. */
+    val isReflowable: Boolean = false,
 ) {
     suspend fun render(index: Int, widthPx: Int): Bitmap = withContext(mupdfDispatcher) {
         val page = doc.loadPage(index)
@@ -117,7 +123,13 @@ class MuPdfDocument private constructor(
     }
 
     companion object {
-        suspend fun open(context: Context, uri: Uri, format: DocumentFormat, displayName: String): OpenResult =
+        suspend fun open(
+            context: Context,
+            uri: Uri,
+            format: DocumentFormat,
+            displayName: String,
+            layout: ReflowLayout? = null,
+        ): OpenResult =
             withContext(mupdfDispatcher) {
                 var source: Source? = null
                 try {
@@ -125,8 +137,8 @@ class MuPdfDocument private constructor(
                     val opened = openSource(context, uri, magic)
                     source = opened.second
                     val doc = opened.first
-                    if (doc.needsPassword()) return@withContext OpenResult.NeedsPassword(PendingDocument(doc, source))
-                    OpenResult.Opened(fromAuthenticated(doc, source))
+                    if (doc.needsPassword()) return@withContext OpenResult.NeedsPassword(PendingDocument(doc, source, layout))
+                    OpenResult.Opened(fromAuthenticated(doc, source, layout))
                 } catch (e: Throwable) {
                     source?.close()
                     OpenResult.Failed(describe(e))
@@ -167,7 +179,12 @@ class MuPdfDocument private constructor(
             }
         }
 
-        internal fun fromAuthenticated(doc: Document, source: Source): MuPdfDocument {
+        internal fun fromAuthenticated(doc: Document, source: Source, layout: ReflowLayout? = null): MuPdfDocument {
+            val reflowable = doc.isReflowable
+            if (reflowable) {
+                val l = layout ?: ReflowLayout()
+                doc.layout(l.widthPt, l.heightPt, l.fontSizePt)
+            }
             val count = doc.countPages()
             if (count <= 0) {
                 doc.destroy()
@@ -188,12 +205,17 @@ class MuPdfDocument private constructor(
                     page.destroy()
                 }
             }
-            return MuPdfDocument(doc, source, count, aspects, firstW)
+            return MuPdfDocument(doc, source, count, aspects, firstW, reflowable)
         }
 
         private fun magicFor(format: DocumentFormat, name: String): String = when (format) {
             DocumentFormat.PDF -> "file.pdf"
             DocumentFormat.CBZ -> "file.cbz"
+            DocumentFormat.EPUB -> "file.epub"
+            DocumentFormat.MOBI -> "file.mobi"
+            DocumentFormat.FB2 -> "file.fb2"
+            DocumentFormat.XPS -> "file.xps"
+            DocumentFormat.SVG -> "file.svg"
             else -> "file." + name.substringAfterLast('.', "jpg").lowercase()
         }
 

@@ -90,4 +90,13 @@ class PageLayoutMathTest {
         // içerik noktası x=500 → 500*2 + pan = 500
         assertEquals(500f, 500f * 2 + pan, 0.001f)
     }
+    @Test
+    fun progressMapsToPage() {
+        assertEquals(0, PageLayoutMath.pageForProgress(0f, 10))
+        assertEquals(9, PageLayoutMath.pageForProgress(1f, 10))
+        assertEquals(5, PageLayoutMath.pageForProgress(0.5f, 10))
+        assertEquals(0, PageLayoutMath.pageForProgress(-1f, 10))
+        assertEquals(0, PageLayoutMath.pageForProgress(0.3f, 1))
+        assertEquals(0, PageLayoutMath.pageForProgress(0.7f, 0))
+    }
 }

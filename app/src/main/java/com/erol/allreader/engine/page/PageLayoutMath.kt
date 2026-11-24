@@ -72,6 +72,12 @@ class PageLayoutMath(aspects: FloatArray, private val gapPx: Float) {
             return panX.coerceIn(minPan, 0f)
         }
 
+        /** Okuma oranından (0..1) sayfa dizini; yeniden dizilen kitapta konumu korumak için. */
+        fun pageForProgress(progress: Float, pageCount: Int): Int {
+            if (pageCount <= 0) return 0
+            return (progress.coerceIn(0f, 1f) * pageCount).toInt().coerceIn(0, pageCount - 1)
+        }
+
         const val MAX_BITMAP_PIXELS = 12_000_000L
         const val MIN_ZOOM = 1f
         const val MAX_ZOOM = 4f

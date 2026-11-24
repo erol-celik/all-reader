@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.webkit)
     implementation(libs.commonmark)
+    implementation(libs.jsoup)
     implementation(libs.commonmark.tables)
     implementation(libs.commonmark.strikethrough)
     implementation(libs.commonmark.tasklist)

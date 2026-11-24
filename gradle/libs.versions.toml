@@ -12,6 +12,7 @@ documentfile = "1.1.0"
 webkit = "1.17.1"
 commonmark = "0.30.0"
 mupdf = "1.28.5"
+jsoup = "1.18.3"
 junit = "4.13.2"
 kxml2 = "2.3.0"
 
@@ -36,6 +37,7 @@ commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "com
 commonmark-tables = { group = "org.commonmark", name = "commonmark-ext-gfm-tables", version.ref = "commonmark" }
 commonmark-strikethrough = { group = "org.commonmark", name = "commonmark-ext-gfm-strikethrough", version.ref = "commonmark" }
 commonmark-tasklist = { group = "org.commonmark", name = "commonmark-ext-task-list-items", version.ref = "commonmark" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 mupdf-fitz = { group = "com.artifex.mupdf", name = "fitz", version.ref = "mupdf" }
 kxml2 = { group = "net.sf.kxml", name = "kxml2", version.ref = "kxml2" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

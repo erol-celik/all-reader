@@ -51,6 +51,8 @@ object PlainTextConverter {
 object TextHtml {
     fun render(format: DocumentFormat, text: String): String = when (format) {
         DocumentFormat.MARKDOWN -> MarkdownConverter.toHtml(text)
+        DocumentFormat.HTML -> HtmlSanitizer.clean(text)
+        DocumentFormat.CSV -> CsvConverter.toHtml(text)
         else -> PlainTextConverter.toHtml(text)
     }
 }

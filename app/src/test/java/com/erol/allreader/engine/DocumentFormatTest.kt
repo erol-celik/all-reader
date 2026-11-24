@@ -63,4 +63,44 @@ class DocumentFormatTest {
         assertNull(DocumentFormat.fromMime("application/zip"))
         assertNull(DocumentFormat.fromMime(null))
     }
+    @Test
+    fun mapsNewExtensions() {
+        assertEquals(DocumentFormat.EPUB, DocumentFormat.fromFileName("kitap.EPUB"))
+        assertEquals(DocumentFormat.MOBI, DocumentFormat.fromFileName("a.mobi"))
+        assertEquals(DocumentFormat.MOBI, DocumentFormat.fromFileName("a.azw"))
+        assertEquals(DocumentFormat.FB2, DocumentFormat.fromFileName("x.fb2"))
+        assertEquals(DocumentFormat.XPS, DocumentFormat.fromFileName("a.oxps"))
+        assertEquals(DocumentFormat.SVG, DocumentFormat.fromFileName("cizim.svg"))
+        assertEquals(DocumentFormat.HTML, DocumentFormat.fromFileName("a.htm"))
+        assertEquals(DocumentFormat.RTF, DocumentFormat.fromFileName("a.rtf"))
+        assertEquals(DocumentFormat.CSV, DocumentFormat.fromFileName("a.tsv"))
+        assertEquals(DocumentFormat.ODT, DocumentFormat.fromFileName("a.odt"))
+        assertEquals(DocumentFormat.ODS, DocumentFormat.fromFileName("a.ods"))
+        assertEquals(DocumentFormat.ODP, DocumentFormat.fromFileName("a.odp"))
+    }
+
+    @Test
+    fun mapsNewMimeTypes() {
+        assertEquals(DocumentFormat.EPUB, DocumentFormat.fromMime("application/epub+zip"))
+        assertEquals(DocumentFormat.HTML, DocumentFormat.fromMime("text/html"))
+        assertEquals(DocumentFormat.RTF, DocumentFormat.fromMime("application/rtf"))
+        assertEquals(DocumentFormat.CSV, DocumentFormat.fromMime("text/csv"))
+        assertEquals(DocumentFormat.CSV, DocumentFormat.fromMime("text/tab-separated-values"))
+        assertEquals(DocumentFormat.ODT, DocumentFormat.fromMime("application/vnd.oasis.opendocument.text"))
+        assertEquals(DocumentFormat.ODS, DocumentFormat.fromMime("application/vnd.oasis.opendocument.spreadsheet"))
+        assertEquals(DocumentFormat.ODP, DocumentFormat.fromMime("application/vnd.oasis.opendocument.presentation"))
+        assertEquals(DocumentFormat.SVG, DocumentFormat.fromMime("image/svg+xml"))
+        assertEquals(DocumentFormat.MOBI, DocumentFormat.fromMime("application/x-mobipocket-ebook"))
+        assertEquals(DocumentFormat.FB2, DocumentFormat.fromMime("application/x-fictionbook+xml"))
+        assertEquals(DocumentFormat.XPS, DocumentFormat.fromMime("application/vnd.ms-xpsdocument"))
+    }
+
+    @Test
+    fun onlyBooksAreReflowablePages() {
+        assertEquals(true, DocumentFormat.EPUB.isReflowablePage)
+        assertEquals(true, DocumentFormat.MOBI.isReflowablePage)
+        assertEquals(true, DocumentFormat.FB2.isReflowablePage)
+        assertEquals(false, DocumentFormat.PDF.isReflowablePage)
+        assertEquals(false, DocumentFormat.XPS.isReflowablePage)
+    }
 }

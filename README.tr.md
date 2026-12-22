@@ -34,7 +34,7 @@ cd all-reader
 ./gradlew lintDebug
 ```
 
-İmzalı release için kök dizine `keystore.properties` koy (git'e girmez):
+Windows'ta `.\gradlew.bat` kullan. İmzalı release için kök dizine `keystore.properties` koy (git'e girmez):
 
 ```
 storeFile=C:/yol/anahtar.jks

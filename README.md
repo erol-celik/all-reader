@@ -1,49 +1,59 @@
 # All Reader
 
-Ücretsiz, tamamen çevrimdışı Android belge okuyucu (Kotlin + Jetpack Compose). Uygulamada **INTERNET izni yoktur**; hiçbir veri cihazdan çıkmaz.
+**English** · [Türkçe](README.tr.md)
 
-## Özellikler
+A free, fully offline document reader for Android (Kotlin, Jetpack Compose). The app has **no INTERNET permission**, so no file ever leaves the device. The interface is in Turkish.
 
-- **Formatlar:** PDF, CBZ, görseller (JPG/PNG/WebP/GIF/BMP), TXT, Markdown, DOCX, XLSX, PPTX
-- Kütüphane (klasör seçerek), son okunanlar, kaldığın yerden devam, kapak küçük resimleri
-- Metin içi arama, yer imleri, şifreli PDF desteği
-- PDF için yakınlaştırma, gece modu, kaydırma / sayfa sayfa okuma
-- TXT ve Markdown dosyalarını uygulama içinde düzenleme (kodlama ve satır sonu korunur)
-- Açık / koyu / sepya temalar, yazı boyutu ayarı, tam ekran okuma
-- Dosya yöneticisinden "Birlikte aç" desteği
+<p>
+  <img src="docs/images/pdf.jpg" width="240" alt="Reading a PDF">
+  <img src="docs/images/markdown.jpg" width="240" alt="Reading a Markdown file">
+  <img src="docs/images/night.jpg" width="240" alt="Night mode">
+</p>
 
-Eski ikili Office biçimleri (`.doc`, `.xls`, `.ppt`) desteklenmez. Office dosyaları "okunabilir" düzeyde gösterilir; Word/PowerPoint'in birebir görünümü hedeflenmez.
+## Features
 
-## Derleme
+- **Formats:** PDF, CBZ, images (JPG/PNG/WebP/GIF/BMP), TXT, Markdown, DOCX, XLSX, PPTX
+- Library built from folders you pick, recent files, resume where you left off, cover thumbnails
+- Text search, bookmarks, password-protected PDFs
+- Zoom, night mode, scrolling or page-by-page reading for PDFs
+- Edit TXT and Markdown files in the app (encoding and line endings are kept)
+- Light, dark and sepia themes, text size, full-screen reading
+- "Open with" support from file managers
 
-Gereksinimler: JDK 21, Android SDK (compileSdk 37). `local.properties` içine `sdk.dir` yaz.
+The old binary Office formats (`.doc`, `.xls`, `.ppt`) are not supported. Office files are shown in a readable form, not as an exact copy of the Word or PowerPoint layout.
+
+## Build
+
+You need JDK 21 and the Android SDK (compileSdk 37). Put `sdk.dir` in `local.properties`.
 
 ```
+git clone https://github.com/erol-celik/all-reader.git
+cd all-reader
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest    # birim testleri
+./gradlew testDebugUnitTest    # unit tests
 ./gradlew lintDebug
 ```
 
-İmzalı release için kök dizine `keystore.properties` koy (git'e girmez):
+On Windows use `.\gradlew.bat`. For a signed release, put a `keystore.properties` file in the root (it is not committed):
 
 ```
-storeFile=C:/yol/anahtar.jks
+storeFile=C:/path/key.jks
 storePassword=...
 keyAlias=...
 keyPassword=...
 ```
 
-ve `./gradlew assembleRelease` çalıştır. Yalnızca `arm64-v8a` ABI'si paketlenir (çoğu modern telefon).
+and run `./gradlew assembleRelease`. Only the `arm64-v8a` ABI is packaged.
 
-## Mimari
+## Architecture
 
-Her dosya iki motordan birine gider:
+Every file goes to one of two engines:
 
-- **Sayfa motoru** ([MuPDF](https://mupdf.com/)): PDF, CBZ, görseller. Sayfalar bitmap olarak çizilir.
-- **Akış motoru** (HTML + WebView): TXT, MD, DOCX, XLSX, PPTX. Office dosyaları ek kütüphane olmadan `ZipInputStream` + `XmlPullParser` ile HTML'e çevrilir. WebView'de JavaScript ve ağ erişimi kapalıdır.
+- **Page engine** ([MuPDF](https://mupdf.com/)): PDF, CBZ and images, drawn as bitmaps.
+- **Flow engine** (HTML in a WebView): TXT, MD, DOCX, XLSX, PPTX. Office files are turned into HTML with `ZipInputStream` and `XmlPullParser`, without extra libraries. JavaScript and network access are off in the WebView.
 
-Dosya erişimi yalnızca Storage Access Framework ile yapılır; geniş depolama izni istenmez.
+Files are reached only through the Storage Access Framework; the app does not ask for broad storage permission.
 
-## Lisans
+## License
 
-[GNU AGPL-3.0](LICENSE). Uygulama, AGPL lisanslı MuPDF kullandığı için kaynak kodu da aynı lisansla paylaşılır.
+[GNU AGPL-3.0](LICENSE). The app uses MuPDF, which is under the AGPL, so its source is shared under the same license.
